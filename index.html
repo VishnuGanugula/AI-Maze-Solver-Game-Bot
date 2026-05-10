@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Maze Solver — Wall-Follower & BFS</title>
+  <meta name="description" content="An interactive AI maze solver featuring Wall-Follower and BFS pathfinding algorithms with real-time visualization."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <header class="header">
+    <div class="logo">
+      <span class="logo-icon">🤖</span>
+      <span class="logo-text">MazeMind <span class="logo-tag">AI</span></span>
+    </div>
+    <nav class="nav-pills">
+      <span class="badge badge-live" id="statusBadge">IDLE</span>
+    </nav>
+  </header>
+
+  <main class="app-shell">
+    <!-- LEFT PANEL -->
+    <aside class="panel panel-left">
+      <section class="card">
+        <h2 class="card-title">🧠 Algorithm</h2>
+        <div class="algo-options" id="algoOptions">
+          <label class="algo-card active" id="algoWall">
+            <input type="radio" name="algo" value="wall" checked/>
+            <span class="algo-icon">🤚</span>
+            <span class="algo-name">Wall Follower</span>
+            <span class="algo-desc">Right-Hand Rule — always keeps the right wall in reach</span>
+          </label>
+          <label class="algo-card" id="algoBFS">
+            <input type="radio" name="algo" value="bfs"/>
+            <span class="algo-icon">🔍</span>
+            <span class="algo-name">BFS Pathfinder</span>
+            <span class="algo-desc">Breadth-First Search — guarantees the shortest path</span>
+          </label>
+          <label class="algo-card" id="algoRandom">
+            <input type="radio" name="algo" value="random"/>
+            <span class="algo-icon">🎲</span>
+            <span class="algo-name">Random Bot</span>
+            <span class="algo-desc">Dumb but hilarious — bounces randomly until it wins</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">⚡ Speed</h2>
+        <div class="slider-row">
+          <span class="slider-label">Slow</span>
+          <input type="range" id="speedSlider" min="1" max="10" value="5" class="slider"/>
+          <span class="slider-label">Fast</span>
+        </div>
+        <div class="stat-row">
+          <span>Step delay</span>
+          <span id="speedDisplay" class="stat-val">50ms</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">🗺️ Maze</h2>
+        <div class="maze-presets" id="mazePresets">
+          <button class="preset-btn active" data-maze="simple" id="presetSimple">Simple</button>
+          <button class="preset-btn" data-maze="spiral" id="presetSpiral">Spiral</button>
+          <button class="preset-btn" data-maze="random" id="presetRandom">🎲 Random</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">🖊️ Pen Trail</h2>
+        <label class="toggle-row" id="penToggle">
+          <input type="checkbox" id="penEnabled" checked/>
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span>Show path trace</span>
+        </label>
+      </section>
+    </aside>
+
+    <!-- CENTER: CANVAS -->
+    <div class="canvas-wrapper">
+      <div class="canvas-frame">
+        <canvas id="mazeCanvas" width="540" height="540"></canvas>
+        <canvas id="trailCanvas" width="540" height="540"></canvas>
+        <canvas id="botCanvas"  width="540" height="540"></canvas>
+        <div class="canvas-corner corner-tl"></div>
+        <div class="canvas-corner corner-tr"></div>
+        <div class="canvas-corner corner-bl"></div>
+        <div class="canvas-corner corner-br"></div>
+      </div>
+
+      <div class="controls-bar">
+        <button id="btnStart" class="btn btn-primary">▶ Start</button>
+        <button id="btnPause" class="btn btn-secondary" disabled>⏸ Pause</button>
+        <button id="btnReset" class="btn btn-ghost">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <aside class="panel panel-right">
+      <section class="card">
+        <h2 class="card-title">📊 Live Stats</h2>
+        <div class="stats-grid">
+          <div class="stat-block">
+            <span class="stat-num" id="statSteps">0</span>
+            <span class="stat-label">Steps</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-num" id="statTime">0.0s</span>
+            <span class="stat-label">Time</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-num" id="statTurns">0</span>
+            <span class="stat-label">Turns</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-num" id="statCells">0</span>
+            <span class="stat-label">Cells Visited</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">🗂️ Event Log</h2>
+        <div class="log-box" id="logBox">
+          <p class="log-entry log-info">System ready. Choose an algorithm and press ▶ Start.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">📖 How It Works</h2>
+        <div class="how-it-works">
+          <div class="step-item active" id="howWall">
+            <span class="step-num">01</span>
+            <div>
+              <strong>Wall Follower</strong>
+              <p>Turn right → Try forward → Hit wall? Turn left. Keep right hand touching the wall at all times.</p>
+            </div>
+          </div>
+          <div class="step-item" id="howBFS">
+            <span class="step-num">02</span>
+            <div>
+              <strong>BFS</strong>
+              <p>Explore all neighbors layer by layer. First to reach the goal defines the shortest path.</p>
+            </div>
+          </div>
+          <div class="step-item" id="howRandom">
+            <span class="step-num">03</span>
+            <div>
+              <strong>Random Bot</strong>
+              <p>Move forward until collision → Pick a random new direction. Chaotic but eventually wins!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- WIN MODAL -->
+  <div class="modal-overlay" id="winModal">
+    <div class="modal-box">
+      <div class="modal-emoji">🏆</div>
+      <h2 class="modal-title">Maze Solved!</h2>
+      <p class="modal-sub" id="modalAlgo"></p>
+      <div class="modal-stats">
+        <div class="mstat"><span id="mSteps">0</span><small>Steps</small></div>
+        <div class="mstat"><span id="mTime">0s</span><small>Time</small></div>
+        <div class="mstat"><span id="mTurns">0</span><small>Turns</small></div>
+      </div>
+      <button class="btn btn-primary" id="modalClose">Play Again</button>
+    </div>
+  </div>
+
+  <script src="maze.js"></script>
+</body>
+</html>
